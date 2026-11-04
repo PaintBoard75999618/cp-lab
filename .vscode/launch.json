@@ -8,9 +8,9 @@
             "type": "lldb",
             "request": "launch",
             "name": "Debug",
-            "program": "${workspaceFolder}/<executable file>",  //TODO: Add executable file here
+            "program": "${workspaceFolder}/build/src/lab0_debug",  // executable file here
             "args": [
-                "<arguments>" // TODO: Add arguments here
+                "-t" // arguments here
             ],
             "cwd": "${workspaceFolder}"
         }
