@@ -1,2 +1,3 @@
 build/
 .cache/
+tests/*/output_student/
