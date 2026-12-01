@@ -1,7 +1,10 @@
 #include "ast.hpp"
+#include "Type.hpp"
+#include "syntax_tree.h"
 
 #include <cstring>
 #include <iostream>
+#include <memory>
 #include <stack>
 
 #define _AST_NODE_ERROR_                                                       \
@@ -102,11 +105,26 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
         params -> param-list | void
         param-list -> param-list , param | param
     */
-    // TODO: 1.fill in the fields of ASTFunDeclaration
+    // 1.fill in the fields of ASTFunDeclaration
     // 1.1 flatten params
-
+    if (_STR_EQ(n->children[3]->children[0]->name, "param-list")) {
+      std::stack<syntax_tree_node*> s;
+      auto pParamList = n->children[3]->children[0];
+      while (pParamList->children_num == 3) {
+        s.push(pParamList->children[2]);
+        pParamList = pParamList->children[0];
+      }
+      s.push(pParamList->children[0]);
+      while (!s.empty()) {
+        auto child_node = static_cast<ASTParam*>(transform_node_iter(s.top()));
+        auto child_node_shared = std::shared_ptr<ASTParam>(child_node);
+        node->params.push_back(child_node_shared);
+        s.pop();
+      }
+    }
     // 1.2 compound_stmt 字段填充
-
+    auto pCompountStmt = static_cast<ASTCompoundStmt*>(transform_node_iter(n->children[5]));
+    node->compound_stmt = std::shared_ptr<ASTCompoundStmt>(pCompountStmt);
     return node;
   } else if (_STR_EQ(n->name, "param")) {
     // param -> type-specifier ID | type-specifier ID [ ]
@@ -123,7 +141,7 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
     return node;
   } else if (_STR_EQ(n->name, "compound-stmt")) {
     auto node = new ASTCompoundStmt();
-    // TODO: 2.fill in the fields of ASTCompoundStmt
+    // 2.fill in the fields of ASTCompoundStmt
     /*
       文法表达式如下
       compound-stmt -> { local-declarations statement-list }
@@ -132,10 +150,31 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
     */
     // local declarations
     // 2.1 flatten local declarations
-
+    std::stack<syntax_tree_node*> s;
+    auto pLocalDecl = n->children[0];
+    while (pLocalDecl->children_num == 2) {
+      s.push(pLocalDecl->children[1]);
+      pLocalDecl = pLocalDecl->children[0];
+    }
+    while (!s.empty()) {
+      auto child_node = static_cast<ASTVarDeclaration*>(transform_node_iter(s.top()));
+      auto child_node_shared = std::shared_ptr<ASTVarDeclaration>(child_node);
+      node->local_declarations.push_back(child_node_shared);
+      s.pop();
+    }
     // statement list
     // 2.2 flatten statement-list
-
+    auto pStmtList = n->children[1];
+    while (pStmtList->children_num == 2) {
+      s.push(pStmtList->children[1]);
+      pStmtList = pStmtList->children[0];
+    }
+    while (!s.empty()) {
+      auto child_node = static_cast<ASTStatement*>(transform_node_iter(s.top()));
+      auto child_node_shared = std::shared_ptr<ASTStatement>(child_node);
+      node->statement_list.push_back(child_node_shared);
+      s.pop();
+    }
     return node;
   } else if (_STR_EQ(n->name, "statement")) {
     return transform_node_iter(n->children[0]);
@@ -151,19 +190,24 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
     return node;
   } else if (_STR_EQ(n->name, "selection-stmt")) {
     auto node = new ASTSelectionStmt();
-    // TODO: 5.fill in the fields of ASTSelectionStmt
+    // 5.fill in the fields of ASTSelectionStmt
     /*
       selection-stmt -> if ( expression ) statement | if ( expression )
       statement else statement ASTSelectionStmt的结构，需要填充的字段有
       expression, if_statement, else_statement
     */
     // 5.1 expresstion
-
+    auto expr_node = static_cast<ASTExpression *>(transform_node_iter(n->children[0]));
+    node->expression = std::shared_ptr<ASTExpression>(expr_node);
     // 5.2 if statement
-
+    auto if_stmt_node = static_cast<ASTStatement *>(transform_node_iter(n->children[4]));
+    node->if_statement = std::shared_ptr<ASTStatement>(if_stmt_node);
     // check whether this selection statement contains
     // 5.3 else structure
-
+    if (n->children_num > 5) {
+      auto else_stmt_node = static_cast<ASTStatement *>(transform_node_iter(n->children[6]));
+      node->else_statement = std::shared_ptr<ASTStatement>(else_stmt_node);
+    }
     return node;
   } else if (_STR_EQ(n->name, "iteration-stmt")) {
     auto node = new ASTIterationStmt();
@@ -242,13 +286,19 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
   } else if (_STR_EQ(n->name, "additive-expression")) {
     auto node = new ASTAdditiveExpression();
     if (n->children_num == 3) {
-      // TODO: 4.fill in the fields of ASTAdditiveExpression
+      // 4.fill in the fields of ASTAdditiveExpression
       /*
         文法表达式如下
         additive-expression -> additive-expression addop term | term 
       */
       // additive_expression, term, op
-
+      auto ast_node = transform_node_iter(n->children[0]);
+      auto expr_node = static_cast<ASTAdditiveExpression*>(ast_node);
+      node->additive_expression = std::shared_ptr<ASTAdditiveExpression>(expr_node);
+      if (_STR_EQ(n->children[1]->children[0]->name, "+")) node->op = OP_PLUS;
+      else node->op = OP_MINUS;
+      auto term_node = static_cast<ASTTerm*>(transform_node_iter(n->children[2]));
+      node->term = std::shared_ptr<ASTTerm>(term_node);
     } else {
       auto term_node =
           static_cast<ASTTerm *>(transform_node_iter(n->children[0]));
@@ -287,7 +337,7 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
       return transform_node_iter(n->children[i]);
     else {
       auto num_node = new ASTNum();
-      // TODO: 3.fill in the fields of ASTNum
+      // 3.fill in the fields of ASTNum
       /*
         文法表达式如下
         factor -> ( expression ) | var | call | integer | float
@@ -296,10 +346,12 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
       */
       if (_STR_EQ(name, "integer")) {
         // 3.1
-
+        num_node->type = TYPE_INT;
+        num_node->i_val = std::stoi(n->children[0]->children[0]->name);
       } else if (_STR_EQ(name, "float")) {
         // 3.2
-
+        num_node->type = TYPE_FLOAT;
+        num_node->f_val = std::stof(n->children[0]->children[0]->name);
       } else {
         _AST_NODE_ERROR_
       }
