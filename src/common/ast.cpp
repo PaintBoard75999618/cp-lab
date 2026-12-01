@@ -1,5 +1,5 @@
 #include "ast.hpp"
-#include "Type.hpp"
+// #include "Type.hpp"
 #include "syntax_tree.h"
 
 #include <cstring>
