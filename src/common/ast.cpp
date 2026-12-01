@@ -151,7 +151,7 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
     // local declarations
     // 2.1 flatten local declarations
     std::stack<syntax_tree_node*> s;
-    auto pLocalDecl = n->children[0];
+    auto pLocalDecl = n->children[1];
     while (pLocalDecl->children_num == 2) {
       s.push(pLocalDecl->children[1]);
       pLocalDecl = pLocalDecl->children[0];
@@ -164,7 +164,7 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
     }
     // statement list
     // 2.2 flatten statement-list
-    auto pStmtList = n->children[1];
+    auto pStmtList = n->children[2];
     while (pStmtList->children_num == 2) {
       s.push(pStmtList->children[1]);
       pStmtList = pStmtList->children[0];
