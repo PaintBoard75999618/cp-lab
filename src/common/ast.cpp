@@ -197,7 +197,7 @@ ASTNode *AST::transform_node_iter(syntax_tree_node *n) {
       expression, if_statement, else_statement
     */
     // 5.1 expresstion
-    auto expr_node = static_cast<ASTExpression *>(transform_node_iter(n->children[0]));
+    auto expr_node = static_cast<ASTExpression *>(transform_node_iter(n->children[2]));
     node->expression = std::shared_ptr<ASTExpression>(expr_node);
     // 5.2 if statement
     auto if_stmt_node = static_cast<ASTStatement *>(transform_node_iter(n->children[4]));
