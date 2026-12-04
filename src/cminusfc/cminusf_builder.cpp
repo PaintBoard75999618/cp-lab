@@ -311,6 +311,16 @@ Value* CminusfBuilder::visit(ASTVar &node) {
         }
         auto expr = node.expression->accept(*this);
         auto idx = instConvert(builder.get(), expr, INT32_T);
+
+        auto negidx = builder->create_icmp_lt(idx, CONST_INT(0));
+        auto bbNegidx = BasicBlock::create(module.get(), "", context.func);
+        auto bbXdigen = BasicBlock::create(module.get(), "", context.func);
+        builder->create_cond_br(negidx, bbNegidx, bbXdigen);
+        builder->set_insert_point(bbNegidx);
+        builder->create_call(scope.find("neg_idx_except"), std::vector<Value *>{});
+        builder->create_br(bbXdigen);
+        builder->set_insert_point(bbXdigen);
+
         var = builder->create_gep(var, std::vector<Value *>{idx});
     }
     if (not is_varref) {
