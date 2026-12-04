@@ -108,6 +108,9 @@ class CminusfBuilder : public ASTVisitor {
     struct {
         // function that is being built
         Function *func = nullptr;
-        // TODO: you should add more fields to store state
+        // DONE: you should add more fields to store state
+        Type* param_type = nullptr;
+        bool is_funny = false;
+        bool is_varref = false;
     } context;
 };

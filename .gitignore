@@ -2,3 +2,4 @@ build/
 .cache/
 tests/*/output_student/
 tests/*/output_student_ast/
+tests/*/eval_result
