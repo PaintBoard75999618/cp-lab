@@ -193,12 +193,12 @@ Value* CminusfBuilder::visit(ASTExpressionStmt &node) {
     return nullptr;
 }
 
-static Value* instEqZero(IRBuilder *builder, Value* value, Value* zero) {
+static Value* instEqZero(IRBuilder *builder, Value* value) {
     if (value->get_type()->is_int32_type()) {
-        return builder->create_icmp_eq(value, zero);
+        return builder->create_icmp_eq(value, ConstantInt::get(0, builder->get_module()));
     }
     if (value->get_type()->is_float_type()) {
-        return builder->create_fcmp_eq(value, zero);
+        return builder->create_fcmp_eq(value, ConstantFP::get(0.0, builder->get_module()));
     }
     abortWithMessage("UKE in condition");
     return nullptr;
@@ -211,8 +211,7 @@ Value* CminusfBuilder::visit(ASTSelectionStmt &node) {
     auto bbSecond = BasicBlock::create(module.get(), "", context.func);
 
     auto expr = node.expression->accept(*this);
-    auto zero = ConstantZero::get(expr->get_type(), module.get());
-    auto cond = instEqZero(builder.get(), expr, zero);
+    auto cond = instEqZero(builder.get(), expr);
     builder->create_cond_br(cond, bbSecond, bbFirst);
 
     if (node.else_statement) {
@@ -244,8 +243,7 @@ Value* CminusfBuilder::visit(ASTIterationStmt &node) {
     builder->create_br(bbEval);
     builder->set_insert_point(bbEval);
     auto expr = node.expression->accept(*this);
-    auto zero = ConstantZero::get(expr->get_type(), module.get());
-    auto cond = instEqZero(builder.get(), expr, zero);
+    auto cond = instEqZero(builder.get(), expr);
     builder->create_cond_br(cond, bbBeyond, bbBelow);
 
     builder->set_insert_point(bbBelow);
